@@ -10,7 +10,7 @@
 実装（login_attempts.py）はまだ存在しない前提で、仕様だけから書いている。
 そのため現時点では全テストが失敗（import エラー）するのが正常。
 
-import 方式は同リポジトリ ig-caption/test_caption_characterization.py の
+import 方式は同リポジトリ bulk_cleanup_count_reconciliation/test_reconcile.py の
 慣例（sys.path へテストファイルのディレクトリを入れてから import）に合わせる。
 
 実行方法:

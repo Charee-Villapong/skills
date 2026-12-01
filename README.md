@@ -14,10 +14,4 @@ Muse（AIエージェント）への作業依頼を再現できるよう、手�
 - **browser_login_fallback** — ブラウザのログインで詰まった時の代替手順
 - **bulk_cleanup_count_reconciliation** — メールやファイルの一括整理の件数照合
 
-## Instagram
-
-- **ig-plan / ig-profile / ig-caption / ig-reel / ig-carousel / ig-story** — 投稿の企画・作成
-- **ig-dm / ig-comment / ig-reply** — DM・コメントへの対応
-- **ig-audit / ig-human / ig-viral / ig-repurpose** — 分析・改善・再利用
-
 なお、占いPDF生成のスキル（fortune-pdf-design）は fortune リポジトリ側にあります。
