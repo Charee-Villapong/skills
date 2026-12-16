@@ -31,6 +31,7 @@ width_check.py - 列幅と日付書式の検査。
 import argparse
 import json
 import math
+import re
 import sys
 import unicodedata
 from pathlib import Path
@@ -71,6 +72,42 @@ def needed_width_px(header, values):
         for segment in ("" if value is None else str(value)).split("\n"):
             widest = max(widest, text_width_px(segment))
     return math.ceil(widest + PADDING_PX)
+
+
+_PADDING_RE = re.compile(r"余白 \+(\d+(?:\.\d+)?)px")
+
+
+def check_padding_consistency(skill_text, canonical_padding_px=PADDING_PX):
+    """SKILL.md 本文の余白定義が正本の余白変数と一致するか判定する。
+
+    本文に余白定義が無い、または正本と異なる場合は違反として返す
+    （本文側を正として扱わない）。
+    """
+    found = [float(v) for v in _PADDING_RE.findall(skill_text or "")]
+    violations = []
+    if not found:
+        violations.append(
+            {
+                "kind": "padding_missing",
+                "expected": canonical_padding_px,
+                "actual": None,
+                "detail": "本文に余白定義（余白 +Npx）が見つからない",
+            }
+        )
+    for value in found:
+        if value != float(canonical_padding_px):
+            violations.append(
+                {
+                    "kind": "padding_mismatch",
+                    "expected": canonical_padding_px,
+                    "actual": value,
+                    "detail": (
+                        f"本文の余白 +{value:g}px が正本の余白 "
+                        f"+{float(canonical_padding_px):g}px と一致しない"
+                    ),
+                }
+            )
+    return {"ok": not violations, "violations": violations}
 
 
 class WidthChecker:
@@ -129,9 +166,23 @@ class WidthChecker:
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="列幅と日付書式の検査。")
-    parser.add_argument("input", help="入力 JSON ファイル（- で標準入力）")
+    parser.add_argument("input", nargs="?", help="入力 JSON ファイル（- で標準入力）")
     parser.add_argument("--date-format", default=None)
+    parser.add_argument(
+        "--check-padding-skill",
+        default=None,
+        help="SKILL.md の余白定義と正本の一致だけを検査する",
+    )
+    parser.add_argument("--canonical-padding", type=float, default=PADDING_PX)
     args = parser.parse_args(argv)
+
+    if args.check_padding_skill:
+        text = Path(args.check_padding_skill).read_text(encoding="utf-8")
+        result = check_padding_consistency(text, args.canonical_padding)
+        print(json.dumps(result, ensure_ascii=False))
+        return 0 if result["ok"] else 1
+    if not args.input:
+        parser.error("input か --check-padding-skill のどちらかが必要")
 
     if args.input == "-":
         payload = json.loads(sys.stdin.read())

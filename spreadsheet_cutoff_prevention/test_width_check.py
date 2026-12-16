@@ -35,6 +35,7 @@ from width_check import (  # noqa: E402
     HALFWIDTH_PX,
     PADDING_PX,
     WidthChecker,
+    check_padding_consistency,
     needed_width_px,
     text_width_px,
 )
@@ -272,3 +273,23 @@ class TestCli:
         body = json.loads(result.stdout)
         assert body["ok"] is False
         assert len(body["violations"]) == 2
+
+
+class TestPaddingConsistency:
+    """Issue #143: 本文の余白定義と正本の余白変数の一致チェック。"""
+
+    def test_matching_padding_passes(self):
+        result = check_padding_consistency("余白 +20px を必ず足す", 20)
+        assert result == {"ok": True, "violations": []}
+
+    def test_mismatched_padding_fails_with_warning(self):
+        result = check_padding_consistency("余白 +24px を必ず足す", 20)
+        assert result["ok"] is False
+        assert result["violations"][0]["kind"] == "padding_mismatch"
+        assert result["violations"][0]["expected"] == 20
+        assert result["violations"][0]["actual"] == 24.0
+
+    def test_missing_padding_definition_fails(self):
+        result = check_padding_consistency("余白の定義なし", 20)
+        assert result["ok"] is False
+        assert result["violations"][0]["kind"] == "padding_missing"
